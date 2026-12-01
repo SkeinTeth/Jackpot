@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -6,60 +7,95 @@ using UnityEngine.InputSystem;
 public class LockOnSystem : MonoBehaviour
 {
     [Header("Input")]
-    [SerializeField] private InputActionReference lockAction;      // Button
-    [SerializeField] private InputActionReference switchAction;    // Vector2 (right stick / Q,E composite)
+    [Tooltip("Button")]
+    [SerializeField] private InputActionReference lockAction;
+    [Tooltip("Vector2 (right stick / Q,E composite)")]
+    [SerializeField] private InputActionReference switchAction;
 
     [Header("Targeting")]
     [SerializeField] private LayerMask enemyLayers;
-    [SerializeField] private LayerMask obstacleMask;               // walls/environment only, NOT enemies or player
+    [Tooltip("Walls/environment only, NOT enemies or the player.")]
+    [SerializeField] private LayerMask obstacleMask;
     [SerializeField] private float maxRange = 20f;
     [SerializeField] private float breakRange = 25f;
-    [SerializeField] private float maxAngle = 60f;                 // from camera forward
-    [SerializeField] private float distanceWeight = 1f;            // degrees of score per metre
+    [Tooltip("Max angle from camera forward.")]
+    [SerializeField] private float maxAngle = 60f;
+    [Tooltip("Degrees of score per metre.")]
+    [SerializeField] private float distanceWeight = 1f;
     [SerializeField] private float eyeHeight = 1.2f;
 
-    [Header("Switching")]
-    [SerializeField] private float switchThreshold = 0.7f;
-    [SerializeField] private float switchCooldown = 0.3f;
 
     [Header("Camera & UI")]
-    [SerializeField] private CinemachineCamera lockCamera;         // starts disabled, higher priority than the normal camera
-    [SerializeField] private Transform reticle;                    // optional world-space marker
+    [Tooltip("Starts disabled; should have higher priority than the normal camera.")]
+    [SerializeField] private CinemachineCamera lockCamera;
+    [Tooltip("Usually the player root. Defaults to this transform.")]
+    [SerializeField] private Transform followTarget;
+    [Tooltip("0 = look at player, 0.5 = midpoint, 1 = look at target.")]
+    [SerializeField, Range(0f, 1f)] private float framingBias = 0.5f;
+    [Tooltip("Lifts the player side of the pivot to chest height.")]
+    [SerializeField] private float pivotHeight = 1.2f;
+    [Tooltip("Optional reticle that follows the target.")]
+    [SerializeField] private RectTransform reticle;
+
+    private const int MaxOverlapResults = 64;
+    private const float MinSwitchOffset = 0.1f;
 
     public bool HasTarget => target != null;
     public Vector3 TargetPosition => target.AimPoint.position;
     public LockOnTarget Target => target;
-    public event System.Action<LockOnTarget> OnTargetChanged;
+    public event Action<LockOnTarget> OnTargetChanged;
 
     private LockOnTarget target;
     private bool wasLocked;
-    private bool flickHeld;
-    private float nextSwitchTime;
+
+    private Camera mainCam;
     private Transform cam;
+    private Transform framingPivot;
+    private Canvas reticleCanvas;
+    private RectTransform reticleParent;
+
     private readonly List<LockOnTarget> candidates = new List<LockOnTarget>();
+    private readonly HashSet<LockOnTarget> coneSeen = new HashSet<LockOnTarget>();
+    private readonly Collider[] overlapBuffer = new Collider[MaxOverlapResults];
+
+    // ---------------- Unity ----------------
 
     private void Awake()
     {
-        cam = Camera.main.transform;
-        if (lockCamera != null) lockCamera.gameObject.SetActive(false);
-        if (reticle != null) reticle.gameObject.SetActive(false);
+        cam = DirectionUtil.FindMainCamera(this);
+        mainCam = cam != null ? cam.GetComponent<Camera>() : null;
+        if (followTarget == null) followTarget = transform;
+
+        // Pivot the lock camera looks at
+        framingPivot = new GameObject("LockOnFramingPivot").transform;
+        framingPivot.position = followTarget.position;
+
+        SetupLockCamera();
+        SetupReticle();
+    }
+
+    private void OnDestroy()
+    {
+        if (framingPivot != null) Destroy(framingPivot.gameObject);
     }
 
     private void OnEnable()
     {
-        lockAction.action.Enable();
-        switchAction.action.Enable();
+        lockAction.SafeEnable();
+        switchAction.SafeEnable();
+        Canvas.willRenderCanvases += UpdateReticlePosition; // runs after cameras have moved this frame
     }
 
     private void OnDisable()
     {
-        lockAction.action.Disable();
-        switchAction.action.Disable();
+        lockAction.SafeDisable();
+        switchAction.SafeDisable();
+        Canvas.willRenderCanvases -= UpdateReticlePosition;
     }
 
     private void Update()
     {
-        if (lockAction.action.WasPressedThisFrame())
+        if (lockAction.PressedThisFrame())
             SetTarget(target != null ? null : FindBest());
 
         // Target was destroyed
@@ -71,9 +107,9 @@ public class LockOnSystem : MonoBehaviour
 
         if (target == null) return;
 
-        // Target died: auto-pick the next best one (or release if none)
         if (!target.IsTargetable)
         {
+            // Target died: auto-pick the next best one (or release if none)
             SetTarget(FindBest());
             if (target == null) return;
         }
@@ -88,28 +124,90 @@ public class LockOnSystem : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (target != null && reticle != null)
-        {
-            reticle.position = target.AimPoint.position;
-            reticle.rotation = cam.rotation;
-        }
+        if (target != null) UpdateFramingPivot();
     }
+
+    // ---------------- Setup ----------------
+
+    private void SetupLockCamera()
+    {
+        if (lockCamera == null) return;
+
+        var t = lockCamera.Target;
+        t.TrackingTarget = followTarget;
+        t.CustomLookAtTarget = true;
+        t.LookAtTarget = framingPivot;
+        lockCamera.Target = t;
+        lockCamera.gameObject.SetActive(false);
+    }
+
+    private void SetupReticle()
+    {
+        if (reticle == null) return;
+
+        reticleCanvas = reticle.GetComponentInParent<Canvas>();
+        reticleParent = reticle.parent as RectTransform;
+        reticle.localRotation = Quaternion.identity;
+        reticle.gameObject.SetActive(false);
+    }
+
+    // ---------------- Camera & reticle ----------------
+
+    private void UpdateFramingPivot()
+    {
+        Vector3 playerPoint = followTarget.position + Vector3.up * pivotHeight;
+        framingPivot.position = Vector3.Lerp(playerPoint, target.AimPoint.position, framingBias);
+    }
+
+    private void UpdateReticlePosition()
+    {
+        if (reticle == null || target == null || mainCam == null) return;
+
+        Vector3 screenPos = mainCam.WorldToScreenPoint(target.AimPoint.position);
+
+        // Hide if the target is behind the camera
+        bool inFront = screenPos.z >= 0f;
+        if (reticle.gameObject.activeSelf != inFront)
+            reticle.gameObject.SetActive(inFront);
+        if (!inFront || reticleParent == null) return;
+
+        Canvas rootCanvas = reticleCanvas != null ? reticleCanvas.rootCanvas : null;
+        Camera uiCam = rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+            ? rootCanvas.worldCamera
+            : null;
+
+        if (RectTransformUtility.ScreenPointToWorldPointInRectangle(reticleParent, screenPos, uiCam, out Vector3 worldPoint))
+            reticle.position = worldPoint;
+    }
+
+    // ---------------- Switching ----------------
 
     private void HandleSwitchInput()
     {
-        Vector2 look = switchAction.action.ReadValue<Vector2>();
-        bool flick = Mathf.Abs(look.x) > switchThreshold;
-
-        if (flick && !flickHeld && Time.time >= nextSwitchTime)
-        {
-            TrySwitch(Mathf.Sign(look.x));
-            nextSwitchTime = Time.time + switchCooldown;
-        }
-        flickHeld = flick;
+        if (switchAction.PressedThisFrame())
+        CycleTarget();
     }
+    /// <summary>Cycles through visible targets from left to right on screen, wrapping around.</summary>
+    private void CycleTarget()
+    {
+        if (cam == null) return;
+        GatherCandidates();
+        if (candidates.Count <= 1) return;
 
+        // Sort candidates left-to-right in camera space
+        candidates.Sort((a, b) =>
+            cam.InverseTransformPoint(a.AimPoint.position).x
+                .CompareTo(cam.InverseTransformPoint(b.AimPoint.position).x));
+
+    int currentIndex = candidates.IndexOf(target);
+    int nextIndex = (currentIndex + 1) % candidates.Count;
+    SetTarget(candidates[nextIndex]);
+}
+
+    //Switches to the nearest candidate on screen in the given horizontal direction (-1 left, +1 right).
     private void TrySwitch(float direction)
     {
+        if (cam == null) return;
         GatherCandidates();
 
         float currentX = cam.InverseTransformPoint(target.AimPoint.position).x;
@@ -120,7 +218,7 @@ public class LockOnSystem : MonoBehaviour
         {
             if (t == target) continue;
             float delta = (cam.InverseTransformPoint(t.AimPoint.position).x - currentX) * direction;
-            if (delta > 0.1f && delta < bestDelta)
+            if (delta > MinSwitchOffset && delta < bestDelta)
             {
                 bestDelta = delta;
                 best = t;
@@ -130,8 +228,11 @@ public class LockOnSystem : MonoBehaviour
         if (best != null) SetTarget(best);
     }
 
+    // ---------------- Target search ----------------
+
     private LockOnTarget FindBest()
     {
+        if (cam == null) return null;
         GatherCandidates();
 
         LockOnTarget best = null;
@@ -151,14 +252,50 @@ public class LockOnSystem : MonoBehaviour
         return best;
     }
 
+    /// <summary>
+    /// Aim assist: finds the best enemy inside a cone around a direction.
+    /// Used by the stinger and attacks when the player isn't locked on.
+    /// </summary>
+    public LockOnTarget FindInCone(Vector3 origin, Vector3 direction, float range, float coneAngle)
+    {
+        direction = DirectionUtil.Flat(direction);
+        if (direction.sqrMagnitude < 0.001f) return null;
+        direction.Normalize();
+
+        int count = OverlapEnemies(origin, range);
+        LockOnTarget best = null;
+        float bestScore = float.MaxValue;
+        coneSeen.Clear();
+
+        for (int i = 0; i < count; i++)
+        {
+            var t = overlapBuffer[i].GetComponentInParent<LockOnTarget>();
+            if (t == null || !t.IsTargetable || !coneSeen.Add(t)) continue;
+
+            Vector3 to = DirectionUtil.Flat(t.AimPoint.position - origin);
+            if (to.sqrMagnitude < 0.001f) continue;
+
+            float angle = Vector3.Angle(direction, to);
+            if (angle > coneAngle || !HasLineOfSight(t)) continue;
+
+            float score = angle + to.magnitude * distanceWeight;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = t;
+            }
+        }
+        return best;
+    }
+
     private void GatherCandidates()
     {
         candidates.Clear();
-        Collider[] hits = Physics.OverlapSphere(transform.position, maxRange, enemyLayers, QueryTriggerInteraction.Ignore);
+        int count = OverlapEnemies(transform.position, maxRange);
 
-        foreach (var hit in hits)
+        for (int i = 0; i < count; i++)
         {
-            var t = hit.GetComponentInParent<LockOnTarget>();
+            var t = overlapBuffer[i].GetComponentInParent<LockOnTarget>();
             if (t == null || !t.IsTargetable || candidates.Contains(t)) continue;
 
             Vector3 toTarget = t.AimPoint.position - cam.position;
@@ -169,6 +306,9 @@ public class LockOnSystem : MonoBehaviour
         }
     }
 
+    private int OverlapEnemies(Vector3 origin, float range)
+        => Physics.OverlapSphereNonAlloc(origin, range, overlapBuffer, enemyLayers, QueryTriggerInteraction.Ignore);
+
     private bool HasLineOfSight(LockOnTarget t)
     {
         Vector3 origin = transform.position + Vector3.up * eyeHeight;
@@ -178,19 +318,23 @@ public class LockOnSystem : MonoBehaviour
     private void SetTarget(LockOnTarget newTarget)
     {
         target = newTarget;
-        wasLocked = newTarget != null;
+        bool locked = newTarget != null;
+        wasLocked = locked;
 
-        if (lockCamera != null)
+        // Snap the pivot so the camera doesn't sweep in from a stale position
+        if (locked)
         {
-            lockCamera.gameObject.SetActive(newTarget != null);
-            if (newTarget != null) lockCamera.LookAt = newTarget.AimPoint;
+            UpdateFramingPivot();
+            UpdateReticlePosition();
         }
 
-        if (reticle != null)
-            reticle.gameObject.SetActive(newTarget != null);
+        if (lockCamera != null) lockCamera.gameObject.SetActive(locked);
+        if (reticle != null) reticle.gameObject.SetActive(locked);
 
         OnTargetChanged?.Invoke(newTarget);
     }
+
+    // ---------------- Gizmos ----------------
 
     private void OnDrawGizmosSelected()
     {
@@ -199,11 +343,16 @@ public class LockOnSystem : MonoBehaviour
         Gizmos.color = new Color(1f, 0.5f, 0f);
         Gizmos.DrawWireSphere(transform.position, breakRange);
 
-        if (target != null)
+        if (target == null) return;
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawLine(transform.position + Vector3.up * eyeHeight, target.AimPoint.position);
+        Gizmos.DrawWireSphere(target.AimPoint.position, 0.3f);
+
+        if (framingPivot != null)
         {
-            Gizmos.color = Color.red;
-            Gizmos.DrawLine(transform.position + Vector3.up * eyeHeight, target.AimPoint.position);
-            Gizmos.DrawWireSphere(target.AimPoint.position, 0.3f);
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(framingPivot.position, 0.25f);
         }
     }
 }
