@@ -17,14 +17,18 @@ public class Health : MonoBehaviour, IDamageable
 
     private LockOnTarget lockOnTarget;
     private PlayerController playerController;
+    private PlayerHitReaction playerHitReaction;
 
-    private bool IsInvincible => playerController != null && playerController.IsInvincible;
+    private bool IsInvincible =>
+        (playerController != null && playerController.IsInvincible)
+        || (playerHitReaction != null && playerHitReaction.IsInvincible);
 
     private void Awake()
     {
         CurrentHealth = maxHealth;
         lockOnTarget = GetComponent<LockOnTarget>();
         playerController = GetComponent<PlayerController>();
+        playerHitReaction = GetComponent<PlayerHitReaction>();
     }
 
     public void TakeDamage(HitInfo hit)

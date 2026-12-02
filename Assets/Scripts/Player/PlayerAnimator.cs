@@ -47,7 +47,7 @@ public class PlayerAnimator : MonoBehaviour
         animator.SetBool(IsAttackingHash, combat != null && combat.IsAttacking);
     }
 
-    public void PlayState(string stateName, float crossFadeDuration)
+    public void PlayState(string stateName, float crossFadeDuration, bool isAttack = true)
     {
         if (string.IsNullOrEmpty(stateName)) return;
 
@@ -58,7 +58,7 @@ public class PlayerAnimator : MonoBehaviour
             return;
         }
 
-        animator.SetBool(IsAttackingHash, true);
+        animator.SetBool(IsAttackingHash, isAttack);
         animator.CrossFadeInFixedTime(stateHash, crossFadeDuration, BaseLayer, 0f);
     }
 
