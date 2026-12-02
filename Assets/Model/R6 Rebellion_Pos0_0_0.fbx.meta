@@ -454,7 +454,7 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: r6Rig|Walk
+      name: Walk
       takeName: r6Rig|Walk
       internalID: -6280538217770664697
       firstFrame: 0

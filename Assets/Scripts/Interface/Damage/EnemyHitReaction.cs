@@ -78,6 +78,7 @@ public class EnemyHitReaction : MonoBehaviour
 
     private void Update()
     {
+        if (controller == null || !controller.enabled) return;
         bool previouslyGrounded = IsGrounded;
         IsGrounded = controller.isGrounded;
 
@@ -184,6 +185,7 @@ public class EnemyHitReaction : MonoBehaviour
         aiDesiredVelocity = Vector3.zero;
         isStunned = true;
         hitstunEndTime = float.PositiveInfinity;
+        enabled = false;
     }
 
     private void TriggerHitstun(float duration)
