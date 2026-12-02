@@ -309,6 +309,79 @@ Transform:
   - {fileID: 172684024423823170}
   m_Father: {fileID: 4709794805167781249}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5093696682497167141
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4606645753879151712}
+  - component: {fileID: 448223012417964839}
+  - component: {fileID: 4169481385238038873}
+  m_Layer: 6
+  m_Name: EnemyHitbox
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4606645753879151712
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5093696682497167141}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2895068106174602761}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &448223012417964839
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5093696682497167141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fce6ab8f15fb5042b6de2a465840e38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  center: {x: 0, y: 0.13, z: 0.98}
+  size: {x: 1.2, y: 1.47, z: 1.52}
+  hitLayers:
+    serializedVersion: 2
+    m_Bits: 8
+  damage: 10
+  showVisual: 1
+  onlyShowWhenActive: 0
+  idleColor: {r: 1, g: 0.9, b: 0.2, a: 0.15}
+  activeColor: {r: 1, g: 0.1, b: 0.1, a: 0.45}
+  visualMaterial: {fileID: 0}
+--- !u!114 &4169481385238038873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5093696682497167141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd3496b40ec0a62459aecfd5258395af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  defaultHorizontalKnockback: 12
+  defaultVerticalLaunch: 0
+  defaultAirJuggleLift: 3
+  defaultHitstunDuration: 0.55
+  defaultHitstopDuration: 0.05
 --- !u!1 &5573137525801659016
 GameObject:
   m_ObjectHideFlags: 0
@@ -451,6 +524,9 @@ GameObject:
   - component: {fileID: 5409275615545485591}
   - component: {fileID: 6902076078520655613}
   - component: {fileID: 3457513146109514970}
+  - component: {fileID: 5905935882456650738}
+  - component: {fileID: 637993767211406821}
+  - component: {fileID: 306061562225101208}
   m_Layer: 6
   m_Name: Zombie
   m_TagString: Untagged
@@ -473,6 +549,7 @@ Transform:
   m_Children:
   - {fileID: 4759185324184020553}
   - {fileID: 678898742359039557}
+  - {fileID: 4606645753879151712}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3374734084675713320
@@ -625,6 +702,78 @@ MonoBehaviour:
   flashRenderers: []
   flashColor: {r: 1, g: 1, b: 1, a: 1}
   flashDuration: 0.08
+--- !u!114 &5905935882456650738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6565154667509796593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cea06b7831e8b0641a0e213cbcc9844c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  meleeHitbox: {fileID: 448223012417964839}
+  enemyAnimator: {fileID: 306061562225101208}
+  moveSpeed: 1.25
+  turnSpeed: 540
+  stopDistance: 1.6
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 64
+  separationRadius: 7.5
+  separationStrength: 10
+  maxFlankAngle: 75
+  attackStateName: Attack
+  attackCrossFade: 0.08
+  attackRange: 2.1
+  attackCooldown: 1.4
+  attackDamage: 3
+  trackingDuration: 0.25
+  fallbackHitboxStart: 0.35
+  fallbackHitboxEnd: 0.55
+  fallbackAttackDuration: 0.95
+--- !u!95 &637993767211406821
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6565154667509796593}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: 54100a23f356dcf4d82779d39c14192f, type: 3}
+  m_Controller: {fileID: 9100000, guid: 1d7a9b5d30914e940a88f5aaff933325, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &306061562225101208
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6565154667509796593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c73b2eb0fdfa79645b14b6cfd4b7313d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hitReaction: {fileID: 3457513146109514970}
+  enemyAI: {fileID: 5905935882456650738}
+  health: {fileID: 6902076078520655613}
+  locomotionStateName: Idle
+  locomotionCrossFade: 0.12
+  speedDampTime: 0.08
 --- !u!1 &7664866670757242954
 GameObject:
   m_ObjectHideFlags: 0

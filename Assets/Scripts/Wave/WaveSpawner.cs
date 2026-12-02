@@ -11,6 +11,7 @@ public class WaveSpawner : MonoBehaviour
     [SerializeField, Min(1)] private int maxEnemiesPerWave = 20;
     [SerializeField] private float initialStartDelay = 1.5f;
     [SerializeField] private float timeBetweenWaves = 2.5f;
+    [SerializeField] private float minDistanceBetweenSpawns = 3.5f;
 
     [Header("Brotato Spawn Pacing")]
     [Tooltip("How many enemies spawn together per burst.")]
@@ -40,6 +41,7 @@ public class WaveSpawner : MonoBehaviour
     public int CurrentWave { get; private set; }
     public int TotalWaveEnemies { get; private set; }
     public int EnemiesRemaining => unspawnedInWave + aliveEnemies.Count;
+    public IReadOnlyCollection<Health> AliveEnemies => aliveEnemies;
     public bool IsWaveActive { get; private set; }
 
     /// <summary>(waveNumber, totalEnemies)</summary>
@@ -50,6 +52,7 @@ public class WaveSpawner : MonoBehaviour
     public event Action<int, int> OnEnemyCountChanged;
 
     private readonly HashSet<Health> aliveEnemies = new HashSet<Health>();
+    private readonly List<Vector3> waveSpawnPositions = new List<Vector3>();
     private int unspawnedInWave;
     private Coroutine waveLoopRoutine;
 
@@ -193,7 +196,7 @@ public class WaveSpawner : MonoBehaviour
 
         Vector3 center = arenaCenter != null ? arenaCenter.position : Vector3.zero;
 
-        for (int attempt = 0; attempt < 15; attempt++)
+        for (int attempt = 0; attempt < 25; attempt++)
         {
             Vector2 circle = UnityEngine.Random.insideUnitCircle * arenaRadius;
             Vector3 candidate = center + new Vector3(circle.x, 0f, circle.y);
@@ -204,12 +207,26 @@ public class WaveSpawner : MonoBehaviour
                 if (distToPlayer < minDistanceFromPlayer) continue;
             }
 
-            return SnapToGround(candidate);
+            bool tooCloseToOtherSpawn = false;
+            for (int i = 0; i < waveSpawnPositions.Count; i++)
+            {
+                if (Vector3.Distance(DirectionUtil.Flat(candidate), DirectionUtil.Flat(waveSpawnPositions[i])) < minDistanceBetweenSpawns)
+                {
+                    tooCloseToOtherSpawn = true;
+                    break;
+                }
+            }
+            if (tooCloseToOtherSpawn) continue;
+
+            Vector3 grounded = SnapToGround(candidate);
+            waveSpawnPositions.Add(grounded);
+            return grounded;
         }
 
-        // Fallback on arena perimeter if all random samples were too close to the player
         Vector2 edge = UnityEngine.Random.insideUnitCircle.normalized * arenaRadius;
-        return SnapToGround(center + new Vector3(edge.x, 0f, edge.y));
+        Vector3 fallback = SnapToGround(center + new Vector3(edge.x, 0f, edge.y));
+        waveSpawnPositions.Add(fallback);
+        return fallback;
     }
 
     private Vector3 SnapToGround(Vector3 pos)

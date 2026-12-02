@@ -685,7 +685,6 @@ GameObject:
   - component: {fileID: 3201838763186682168}
   - component: {fileID: 4880559424921123529}
   - component: {fileID: 2169170181515039371}
-  - component: {fileID: 1505351346834880692}
   - component: {fileID: 5723542974964468206}
   - component: {fileID: 7172073247772359747}
   - component: {fileID: 2574983511757877180}
@@ -693,6 +692,8 @@ GameObject:
   - component: {fileID: 7089674476169280416}
   - component: {fileID: 3320198640700407054}
   - component: {fileID: 7789269579076847985}
+  - component: {fileID: 8330315251476200114}
+  - component: {fileID: 5944341269953167599}
   m_Layer: 3
   m_Name: Player
   m_TagString: Untagged
@@ -771,29 +772,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &1505351346834880692
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6854744993151303806}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 0
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 2
-  m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!143 &5723542974964468206
 CharacterController:
   m_ObjectHideFlags: 0
@@ -931,6 +909,9 @@ MonoBehaviour:
   stingerAssistRange: 12
   stingerAssistAngle: 50
   stingerMillionStabWindow: 0.35
+  invincibleDuringDash: 1
+  invincibleDuringAttacks: 1
+  invincibleDuringStinger: 1
 --- !u!95 &7089674476169280416
 Animator:
   serializedVersion: 7
@@ -1002,6 +983,38 @@ MonoBehaviour:
   helmBreakerLandingDuration: 0.35
   helmBreakerHitboxDuration: 0.15
   airHoverDuration: 1
+--- !u!114 &8330315251476200114
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6854744993151303806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e74b0a6ace6ea71468f4f6a5476169d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxHealth: 200
+  destroyOnDeath: 0
+--- !u!114 &5944341269953167599
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6854744993151303806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ee6e1e472bdc6f47b0aeaa352cc9ef7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerAnimator: {fileID: 3320198640700407054}
+  hitStateName: Hit
+  deathStateName: Die
+  stateCrossFade: 0.06
+  defaultStaggerDuration: 0.35
+  allowRKeyRestartOnDeath: 1
 --- !u!1 &7294246686223655231
 GameObject:
   m_ObjectHideFlags: 0

@@ -67,6 +67,11 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Timeframe (in seconds) at the end of Stinger where pressing Attack triggers Million Stab.")]
     [SerializeField] private float stingerMillionStabWindow = 0.35f;
 
+    [Header("Invincibility (I-Frames)")]
+    [SerializeField] private bool invincibleDuringDash = true;
+    [SerializeField] private bool invincibleDuringAttacks = true;
+    [SerializeField] private bool invincibleDuringStinger = true;
+
     // Grace period before a side collision can end the lunge (avoids ending on the first frame)
     private const float LungeWallStopDelay = 0.05f;
 
@@ -78,8 +83,11 @@ public class PlayerController : MonoBehaviour
     public bool CanFollowUpStinger =>
         (stingerPhase == StingerPhase.Recovery && Time.time <= stingerRecoveryStartTime + stingerMillionStabWindow)
         || (stingerPhase == StingerPhase.Lunge && Time.time >= stingerPhaseEndTime - 0.06f);
-    public bool IsInvincible => Time.time < invincibleUntil;
-    public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;
+    public bool IsInvincible =>
+        Time.time < invincibleUntil
+        || (invincibleDuringDash && IsDashing)
+        || (invincibleDuringAttacks && IsAttacking)
+        || (invincibleDuringStinger && IsStingering);    public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;
 
     private bool IsAttacking => combat != null && combat.IsAttacking;
 
