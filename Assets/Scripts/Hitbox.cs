@@ -17,7 +17,7 @@ public class Hitbox : MonoBehaviour
     [Header("Debug visual")]
     [Tooltip("Show this hitbox in the Game view. Also toggled globally with F1.")]
     [SerializeField] private bool showVisual = true;
-    [SerializeField] private bool onlyShowWhenActive = false;
+    [SerializeField] private bool onlyShowWhenActive = true;
     [SerializeField] private Color idleColor = new Color(1f, 0.9f, 0.2f, 0.15f);
     [SerializeField] private Color activeColor = new Color(1f, 0.1f, 0.1f, 0.45f);
     [Tooltip("Optional. Leave empty to use the built-in transparent unlit shader.")]
@@ -29,7 +29,7 @@ public class Hitbox : MonoBehaviour
     private static readonly int ColorId = Shader.PropertyToID("_Color");
 
     // Global toggle for every hitbox visual in the scene (F1)
-    public static bool GlobalShowVisuals = true;
+    public static bool GlobalShowVisuals = false;
     private static int lastToggleFrame = -1;
 
     public float Damage { get => damage; set => damage = value; }
@@ -58,6 +58,7 @@ public class Hitbox : MonoBehaviour
         defaultCenter = center;
         defaultSize = size;
         BuildVisual();
+        Deactivate();
     }
 
     private void OnDestroy()

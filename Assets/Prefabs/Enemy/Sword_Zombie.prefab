@@ -876,8 +876,8 @@ MonoBehaviour:
   attackStateName: Attack
   attackCrossFade: 0.08
   attackRange: 2.1
-  attackCooldown: 1.4
-  attackDamage: 3
+  attackCooldown: 1.2
+  attackDamage: 5
   trackingDuration: 0.25
   fallbackHitboxStart: 0.35
   fallbackHitboxEnd: 0.55
